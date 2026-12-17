@@ -116,8 +116,12 @@ class Component extends DCLogic {
   componentDidUpdate(prev) { if (prev.country !== this.props.country || prev.focusTitle !== this.props.focusTitle) this.syncCountry(); }
   syncCountry() {
     const c = this.props.country || null, ft = this.props.focusTitle;
+    // Open on the sector the map is filtered by (when this country has projects in it),
+    // so the arrows stay inside that sector.
+    const af = window.__iosActiveFilter;
+    const area = (!ft && c && af && af !== 'All' && (this.data[c] || []).some((p) => this.areasOf(p).includes(af))) ? af : 'All';
     const at = c && ft ? Math.max(0, (this.data[c] || []).findIndex((p) => p.title === ft)) : 0;
-    this.setState({ country: c, area: 'All', idx: at, query: '' });
+    this.setState({ country: c, area, idx: at, query: '' });
   }
 
   SECTOR_IMAGES = {

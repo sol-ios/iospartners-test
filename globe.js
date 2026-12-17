@@ -211,21 +211,31 @@ function initGlobe(canvas){
         var areaMatches = !af || af==='All' || (pdata[pname]||[]).some(function(p){return (p.area||'').split('|').map(function(a){return a.trim();}).indexOf(af)!==-1;});
         var searchMatches = !sq || pname.toLowerCase().indexOf(sq)!==-1 || (pdata[pname]||[]).some(function(p){return (p.area||'').toLowerCase().indexOf(sq)!==-1 || (p.title||'').toLowerCase().indexOf(sq)!==-1;});
         var matches = areaMatches && searchMatches;
-        var dim = matches?1:0.42;
+        var filtering = (af && af!=='All') || !!sq;
+        var dim = matches?1:(filtering?1:0.42);
         var pr=Math.max(2.5,Math.min(7,2.5+Math.log(pcnt+1)*1.2))*pp.z;
+        if(filtering && !matches){ pr = Math.max(3.5,pr*1.35); }
         var ppulse=0.5+0.5*Math.sin(t*1.3+ci*0.37);
         var isAct=(pname===window.__iosActiveCountry);
         if(matches) gpts.push({x:pp.x,y:pp.y,r:pr,count:pcnt,country:pname});
         var isHovG=(pname===hoverG);
         if(isHovG){ ctx.beginPath(); ctx.strokeStyle=acc; ctx.lineWidth=1.2; ctx.globalAlpha=0.7; ctx.arc(pp.x,pp.y,pr+6,0,Math.PI*2); ctx.stroke(); ctx.globalAlpha=1; }
-        ctx.beginPath();
-        ctx.fillStyle='rgba('+rgb+','+((isAct?0.22:0.07+0.06*ppulse)*dim)+')';
-        ctx.arc(pp.x,pp.y,pr*2.5+3*ppulse,0,Math.PI*2); ctx.fill();
+        if(!filtering || matches){
+          ctx.beginPath();
+          ctx.fillStyle='rgba('+rgb+','+((isAct?0.22:0.07+0.06*ppulse)*dim)+')';
+          ctx.arc(pp.x,pp.y,pr*2.5+3*ppulse,0,Math.PI*2); ctx.fill();
+        }
         ctx.beginPath();
         ctx.globalAlpha=dim;
-        ctx.fillStyle=isAct?acc:(matches?'rgba('+rgb+',0.72)':'rgba(175,188,205,0.85)');
-        ctx.shadowColor=acc; ctx.shadowBlur=(isAct?18:6)*dim;
+        if(filtering && !matches && !isAct){
+          ctx.fillStyle='rgba(255,255,255,0.26)';
+          ctx.shadowColor='rgba(255,255,255,0)'; ctx.shadowBlur=0;
+        } else {
+          ctx.fillStyle=isAct?acc:(matches?'rgba('+rgb+',0.72)':'rgba(175,188,205,0.85)');
+          ctx.shadowColor=acc; ctx.shadowBlur=(isAct?18:6)*dim;
+        }
         ctx.arc(pp.x,pp.y,pr,0,Math.PI*2); ctx.fill();
+        if(filtering && !matches && !isAct){ ctx.lineWidth=1; ctx.strokeStyle='rgba(3,16,31,0.3)'; ctx.stroke(); }
         ctx.shadowBlur=0;
         ctx.globalAlpha=1;
       }
