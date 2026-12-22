@@ -1264,9 +1264,10 @@ class Component extends DCLogic {
       let hit = false;
       arr.forEach((p) => {
         perFilter.All++;
-        const a = canon(p.area);
-        perFilter[a] = (perFilter[a] || 0) + 1;
-        if (af === 'All' || a === af) { projects++; hit = true; }
+        // a project can belong to several sectors: count it in each one
+        const areas = (p.area || '').split('|').map((a) => a.trim()).filter(Boolean);
+        areas.forEach((a) => { perFilter[a] = (perFilter[a] || 0) + 1; });
+        if (af === 'All' || areas.includes(af)) { projects++; hit = true; }
       });
       if (hit) countries++;
     });
