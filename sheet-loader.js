@@ -5,7 +5,7 @@
   function fullSizeImage(u) { return (u || '').trim().replace(/-\d{2,4}x\d{2,4}(\.(?:jpe?g|png|webp))(\?.*)?$/i, '$1'); }
   var SHEET_ID = '14iSlCVkLh96VfDUmS2zILfWjxb2D90MoE59RvF4w480';
   var SHEET_GID = '471787958';
-  var CACHE_KEY = 'ios-sheet-projects-v7';
+  var CACHE_KEY = 'ios-sheet-projects-v8';
 
   var URLS = [
     'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:csv&gid=' + SHEET_GID,
@@ -43,6 +43,8 @@
     lng: /^(lng|lon|long|longitude)$/i
   };
 
+  // A category cell can name more than one sector ("Trade Facilitation and Special Economic Zones",
+  // "Aviation,Tourism"), so every sector it mentions is kept, not just the first one found.
   var CANON = [
     [/avia|airport|airline/i, 'Aviation'],
     [/touris/i, 'Tourism'],
@@ -50,21 +52,27 @@
     [/energ|power|electric/i, 'Energy'],
     [/financ|bank/i, 'Finance'],
     [/health|social/i, 'Health & Social Services'],
-    [/information|ict|technolog|\bit\b|digital/i, 'Information Technology'],
-    [/port|maritime|transport/i, 'Ports & Maritime'],
+    [/information|\bict\b|technolog|\bit\b|digital/i, 'Information Technology'],
+    [/\bports?\b|maritime|shipping|seaport/i, 'Ports & Maritime'],
     [/private sector/i, 'Private Sector Development'],
     [/public sector|governance|public enterprise|privati/i, 'Public Sector'],
+    [/special economic|economic zones?\b|\bsez\b/i, 'Special Economic Zones'],
     [/trade|investment|export/i, 'Trade Facilitation']
   ];
+  var TRANSPORT = /transport/i; // plain "transport" counts as ports only when no other sector matched
   function canonAreas(raw) {
     var out = [];
-    (raw || '').split(/[|,\/]/).forEach(function (part) {
+    (raw || '').split(/[|,\/;\n]/).forEach(function (part) {
       part = part.trim().replace(/\s+and\s+/gi, ' & ');
       if (!part) return;
-      var hit = null;
-      for (var i = 0; i < CANON.length; i++) if (CANON[i][0].test(part)) { hit = CANON[i][1]; break; }
-      hit = hit || part;
-      if (out.indexOf(hit) === -1) out.push(hit);
+      var hits = [];
+      var found = [];
+      for (var i = 0; i < CANON.length; i++) { var m = part.match(CANON[i][0]); if (m) found.push([m.index, CANON[i][1]]); }
+      found.sort(function (a, b) { return a[0] - b[0]; }); // keep the order the sheet wrote them in
+      found.forEach(function (f) { if (hits.indexOf(f[1]) === -1) hits.push(f[1]); });
+      if (!hits.length && TRANSPORT.test(part)) hits.push('Ports & Maritime');
+      if (!hits.length) hits.push(part);
+      hits.forEach(function (h) { if (out.indexOf(h) === -1) out.push(h); });
     });
     return out;
   }
